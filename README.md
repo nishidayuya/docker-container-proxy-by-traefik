@@ -8,7 +8,7 @@ A dynamic reverse proxy setup that automatically routes traffic to any Docker co
 - **Automatic Detection**: Automatically detects new containers and their exposed ports.
 - **Dynamic Networking**: The proxy automatically connects itself to your target container's networks.
 - **Traefik Dashboard**: Built-in dashboard available at `http://localhost/`.
-- **Lightweight**: Powered by Traefik v3.6.13 and Ruby 4.0.2 (Alpine).
+- **Lightweight**: Powered by Traefik v3.8.3 and Ruby 4.0.2 (Alpine).
 
 ## Getting Started
 
@@ -78,7 +78,7 @@ The proxy will handle the rest:
 ## Architecture
 
 - **Generator (Ruby 4.0.2)**: Watches `/var/run/docker.sock`, manages Traefik's network connections, and writes dynamic configuration to `/config/dynamic_conf.yml`.
-- **Traefik (v3.6.13)**: Watches the `/config` directory and applies routing rules in real-time.
+- **Traefik (v3.8.3)**: Watches the `/config` directory and applies routing rules in real-time.
 
 The `/config` directory is a named volume (`config`) shared by both containers, so nothing is written to the host's working tree.
 
