@@ -6,6 +6,7 @@ services:
       - "${DOCKER_CONTAINER_PROXY_BY_TRAEFIK_PORT:-127.0.0.1:80}:80"
     volumes:
       - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./plugins-local:/plugins-local:ro
       - config:/config:ro
     restart: always
 
