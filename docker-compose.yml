@@ -1,6 +1,6 @@
 services:
   traefik:
-    image: traefik:v3.6.13
+    image: traefik:v3.8.3
     container_name: traefik-proxy
     ports:
       - "${DOCKER_CONTAINER_PROXY_BY_TRAEFIK_PORT:-127.0.0.1:80}:80"
