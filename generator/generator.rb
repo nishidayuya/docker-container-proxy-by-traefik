@@ -2,6 +2,7 @@ require 'docker'
 require 'yaml'
 require 'fileutils'
 require 'pathname'
+require_relative 'port_range'
 
 STDOUT.sync = true
 
@@ -16,8 +17,11 @@ CONFIG_LOCK = Mutex.new
 # Routes of a container are kept for this many seconds after the last
 # successful scan of it, so that transient errors do not remove them.
 EXPIRE_SEC = Integer(ENV.fetch('DOCKER_CONTAINER_PROXY_BY_TRAEFIK_EXPIRE_SEC', '300'))
-# Container ID => { routers:, services:, succeeded_at: } of the last
-# successful scan. Accessed only while holding CONFIG_LOCK.
+# Name of the middleware plugin in traefik/traefik.yml that proxies a range of
+# ports.
+PORT_PROXY_PLUGIN = 'portproxy'
+# Container ID => { routers:, middlewares:, services:, succeeded_at: } of the
+# last successful scan. Accessed only while holding CONFIG_LOCK.
 LAST_SUCCEEDED_ENTRIES = {}
 
 def generate_config
@@ -33,6 +37,7 @@ def generate_config
   end
 
   http_routers = {}
+  http_middlewares = {}
   http_services = {}
   now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
   alive_container_ids = []
@@ -77,8 +82,10 @@ def generate_config
       all_ports = (exposed_ports + bound_ports).uniq
       
       routers = {}
+      middlewares = {}
       services = {}
-      all_ports.each do |port|
+      port_ranges, single_ports = PortRange.partition(all_ports)
+      single_ports.each do |port|
         service_id = "#{container_name}-#{port}"
         router_id = "#{service_id}-router"
         rule = "Host(`#{container_name}-#{port}.localhost`)"
@@ -87,7 +94,26 @@ def generate_config
         routers[router_id] = { 'rule' => rule, 'service' => service_id }
         services[service_id] = { 'loadBalancer' => { 'servers' => [{ 'url' => url }] } }
       end
-      LAST_SUCCEEDED_ENTRIES[container_id] = { routers:, services:, succeeded_at: now }
+      # A run of consecutive ports gets one router, which matches the host of
+      # every port in it, and the middleware plugin proxies each request to the
+      # port in its host. The service is there for the dashboard only: it
+      # points at the first port, and the plugin never passes requests on to it.
+      port_ranges.each do |port_range|
+        service_id = "#{container_name}-#{port_range.first}-#{port_range.last}"
+        router_id = "#{service_id}-router"
+        middleware_id = "#{service_id}-portproxy"
+        rule = "HostRegexp(`(?i)^#{Regexp.escape(container_name)}-#{PortRange.pattern(port_range)}\\.localhost$`)"
+        url = "http://#{ip_address}:#{port_range.first}"
+
+        routers[router_id] = { 'rule' => rule, 'service' => service_id, 'middlewares' => [middleware_id] }
+        middlewares[middleware_id] = {
+          'plugin' => {
+            PORT_PROXY_PLUGIN => { 'ip' => ip_address, 'minPort' => port_range.first, 'maxPort' => port_range.last },
+          },
+        }
+        services[service_id] = { 'loadBalancer' => { 'servers' => [{ 'url' => url }] } }
+      end
+      LAST_SUCCEEDED_ENTRIES[container_id] = { routers:, middlewares:, services:, succeeded_at: now }
     rescue => e
       warn "  Error processing #{container.id[0..11]}: #{e.message}"
     end
@@ -108,11 +134,13 @@ def generate_config
   end
   LAST_SUCCEEDED_ENTRIES.each_value do |entry|
     http_routers.merge!(entry[:routers])
+    http_middlewares.merge!(entry[:middlewares])
     http_services.merge!(entry[:services])
   end
 
   http_routers['dashboard-localhost'] = { 'rule' => 'Host(`localhost`)', 'service' => 'api@internal' }
   config = { 'http' => { 'routers' => http_routers, 'services' => http_services } }
+  config['http']['middlewares'] = http_middlewares unless http_middlewares.empty?
 
   unless write_config(config)
     puts "No changes in #{CONFIG_PATH}."

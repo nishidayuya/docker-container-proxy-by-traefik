@@ -5,6 +5,6 @@ WORKDIR /app
 COPY Gemfile ./
 RUN bundle install
 
-COPY generator.rb ./
+COPY generator.rb port_range.rb ./
 
 CMD ["ruby", "generator.rb"]

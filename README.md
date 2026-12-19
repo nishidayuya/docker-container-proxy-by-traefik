@@ -75,10 +75,28 @@ The proxy will handle the rest:
 2. It instructs **Traefik** to connect to the target container's network.
 3. It generates a routing rule for `http://<container-name>-<port>.localhost/`.
 
+### Port Ranges
+
+A container that exposes 10 or more consecutive ports, for example with `expose: ["3000-3999"]`, gets one router and one service for the whole run instead of one of each per port, which keeps the Traefik Dashboard readable. Every port in the run is still reachable at `http://<container-name>-<port>.localhost/`.
+
+| Port | Router | Service |
+| --- | --- | --- |
+| A single port, or a run of fewer than 10 | `<container-name>-<port>-router` | `<container-name>-<port>` |
+| A run of 10 or more | `<container-name>-<first>-<last>-router` | `<container-name>-<first>-<last>` |
+
+The router of a run matches the host of each port in it with `HostRegexp`, and its `portproxy` middleware, a local Traefik plugin in `plugins-local/`, proxies the request to the port in the host. The service only shows the run in the dashboard: it points at the first port, and requests never go through it. As the plugin does the proxying, Traefik's service options, such as health checks, do not apply to a run.
+
+Traefik loads the plugin when it starts, so restart it after changing the plugin:
+
+```bash
+docker compose restart traefik
+```
+
 ## Architecture
 
 - **Generator (Ruby 4.0.2)**: Watches `/var/run/docker.sock`, manages Traefik's network connections, and writes dynamic configuration to `/config/dynamic_conf.yml`.
 - **Traefik (v3.8.3)**: Watches the `/config` directory and applies routing rules in real-time.
+- **`portproxy` plugin (Go, run by Traefik's Yaegi interpreter)**: Proxies the requests of a port range to the port in their host.
 
 The `/config` directory is a named volume (`config`) shared by both containers, so nothing is written to the host's working tree.
 
@@ -96,4 +114,12 @@ The volume persists across `docker compose down`, but the Generator rewrites the
 
 ```bash
 docker compose down --volumes
+```
+
+## Development
+
+Run the tests of the Generator with:
+
+```bash
+ruby generator/test/port_range_test.rb
 ```
