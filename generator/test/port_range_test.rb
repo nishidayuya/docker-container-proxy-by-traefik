@@ -2,7 +2,7 @@ require 'test/unit'
 require_relative '../port_range'
 
 class PortRangeTest < Test::Unit::TestCase
-  def test_partition_groups_ten_or_more_consecutive_ports
+  test("partition groups ten or more consecutive ports") do
     ports = (3000..3999).map(&:to_s) + %w[80 443 8000 8001 8002 8003 8004 8005 8006 8007 8008]
 
     ranges, singles = PortRange.partition(ports)
@@ -11,14 +11,14 @@ class PortRangeTest < Test::Unit::TestCase
     assert_equal [80, 443, 8000, 8001, 8002, 8003, 8004, 8005, 8006, 8007, 8008], singles
   end
 
-  def test_partition_groups_exactly_ten_consecutive_ports
+  test("partition groups exactly ten consecutive ports") do
     ranges, singles = PortRange.partition((5000..5009).map(&:to_s).reverse)
 
     assert_equal [5000..5009], ranges
     assert_empty singles
   end
 
-  def test_partition_keeps_several_ranges_apart
+  test("partition keeps several ranges apart") do
     ports = (3000..3019).to_a + (3021..3040).to_a
 
     ranges, singles = PortRange.partition(ports)
@@ -27,12 +27,12 @@ class PortRangeTest < Test::Unit::TestCase
     assert_empty singles
   end
 
-  def test_pattern_is_short
+  test("pattern is short") do
     assert_equal '3[0-9]{3}', PortRange.pattern(3000..3999)
     assert_equal '(?:30(?:0[1-9]|10))', PortRange.pattern(3001..3010)
   end
 
-  def test_pattern_matches_exactly_the_integers_in_range
+  test("pattern matches exactly the integers in range") do
     random = Random.new(1)
     ranges = [0..0, 0..9, 9..10, 1..65_535, 3000..3999, 99..1000, 1234..5678, 3001..3010]
     ranges += Array.new(200) {
