@@ -1,0 +1,8 @@
+displayName: Port Proxy
+type: middleware
+import: github.com/nishidayuya/docker-container-proxy-by-traefik/portproxy
+summary: Proxies a request to the port taken from its host, <container-name>-<port>.localhost, within a range.
+testData:
+  ip: 127.0.0.1
+  minPort: 3000
+  maxPort: 3999

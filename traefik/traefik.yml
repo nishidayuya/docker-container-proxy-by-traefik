@@ -13,3 +13,10 @@ providers:
   file:
     directory: /config
     watch: true
+
+# The generator routes a run of consecutive ports of a container through one
+# router, using this plugin to reach the port in the host of each request.
+experimental:
+  localPlugins:
+    portproxy:
+      moduleName: github.com/nishidayuya/docker-container-proxy-by-traefik/portproxy
