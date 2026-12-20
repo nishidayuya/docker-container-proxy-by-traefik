@@ -2,29 +2,31 @@ require 'test/unit'
 require_relative '../port_range'
 
 class PortRangeTest < Test::Unit::TestCase
-  test("partition groups ten or more consecutive ports") do
-    ports = (3000..3999).map(&:to_s) + %w[80 443 8000 8001 8002 8003 8004 8005 8006 8007 8008]
+  sub_test_case(".partition") do
+    test("groups ten or more consecutive ports") do
+      ports = (3000..3999).map(&:to_s) + %w[80 443 8000 8001 8002 8003 8004 8005 8006 8007 8008]
 
-    ranges, singles = PortRange.partition(ports)
+      ranges, singles = PortRange.partition(ports)
 
-    assert_equal [3000..3999], ranges
-    assert_equal [80, 443, 8000, 8001, 8002, 8003, 8004, 8005, 8006, 8007, 8008], singles
-  end
+      assert_equal [3000..3999], ranges
+      assert_equal [80, 443, 8000, 8001, 8002, 8003, 8004, 8005, 8006, 8007, 8008], singles
+    end
 
-  test("partition groups exactly ten consecutive ports") do
-    ranges, singles = PortRange.partition((5000..5009).map(&:to_s).reverse)
+    test("groups exactly ten consecutive ports") do
+      ranges, singles = PortRange.partition((5000..5009).map(&:to_s).reverse)
 
-    assert_equal [5000..5009], ranges
-    assert_empty singles
-  end
+      assert_equal [5000..5009], ranges
+      assert_empty singles
+    end
 
-  test("partition keeps several ranges apart") do
-    ports = (3000..3019).to_a + (3021..3040).to_a
+    test("keeps several ranges apart") do
+      ports = (3000..3019).to_a + (3021..3040).to_a
 
-    ranges, singles = PortRange.partition(ports)
+      ranges, singles = PortRange.partition(ports)
 
-    assert_equal [3000..3019, 3021..3040], ranges
-    assert_empty singles
+      assert_equal [3000..3019, 3021..3040], ranges
+      assert_empty singles
+    end
   end
 
   test("pattern is short") do
