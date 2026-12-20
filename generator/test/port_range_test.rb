@@ -1,7 +1,7 @@
-require 'minitest/autorun'
+require 'test/unit'
 require_relative '../port_range'
 
-class PortRangeTest < Minitest::Test
+class PortRangeTest < Test::Unit::TestCase
   def test_partition_groups_ten_or_more_consecutive_ports
     ports = (3000..3999).map(&:to_s) + %w[80 443 8000 8001 8002 8003 8004 8005 8006 8007 8008]
 
@@ -48,7 +48,7 @@ class PortRangeTest < Minitest::Test
       candidates.uniq.each do |n|
         assert_equal range.cover?(n), regexp.match?("a-#{n}.b"), "#{range}: #{n}"
       end
-      refute regexp.match?("a-0#{range.first}.b"), "#{range}: leading zero" unless range.first.zero?
+      assert_false regexp.match?("a-0#{range.first}.b"), "#{range}: leading zero" unless range.first.zero?
     end
   end
 end

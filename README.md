@@ -118,8 +118,10 @@ docker compose down --volumes
 
 ## Development
 
-Run the tests of the Generator with:
+Run the tests of the Generator, which use [test-unit](https://github.com/test-unit/test-unit), with:
 
 ```bash
-ruby generator/test/port_range_test.rb
+cd generator
+bundle install
+bundle exec ruby test/port_range_test.rb
 ```
